@@ -49,29 +49,57 @@ const BIHG_FULL = [
   ["resolution-sla-breach", "fulfilment-sla-breach", "Resolution / Fulfilment SLA Breached", "Alerts the team the resolution or fulfilment target was breached."],
 ];
 
-const bihgModule = (slug, name, dir, pre, i, desc) => ({
-  slug, name, tag: "15 templates", desc, color: "#007A4C",
+// root = tenant folder (BIHG, SSCL, CPC ...); subsidiary sets are made by scripts/make-tenant.js
+const bihgModule = (slug, name, dir, pre, i, desc, root = "BIHG", color = "#007A4C") => ({
+  slug, name, tag: "15 templates", desc, color,
   cards: BIHG_FULL.map((t, n) => {
     const file = `${String(n + 1).padStart(2, "0")}-${pre}-${t[i]}.html`;
-    return { src: `BIHG/Spectrum-Compact/${urlEncodeDir(dir)}/${file}`, previewSrc: `BIHG/Spectrum-Compact-Preview/${urlEncodeDir(dir)}/${file}`, title: t[2], desc: t[3] };
+    return { src: `${root}/Spectrum-Compact/${urlEncodeDir(dir)}/${file}`, previewSrc: `${root}/Spectrum-Compact-Preview/${urlEncodeDir(dir)}/${file}`, title: t[2], desc: t[3] };
   }),
 });
 
 
-// Remaining BIHG modules: read each file's English status + intro for its card.
-const bihgFolderModule = (dir, slug, name, desc) => {
-  const base = path.join(ROOT, "BIHG", "Spectrum-Compact", dir);
+// Remaining modules: read each file's English status + intro for its card.
+const bihgFolderModule = (dir, slug, name, desc, root = "BIHG", color = "#007A4C") => {
+  const base = path.join(ROOT, root, "Spectrum-Compact", dir);
   const files = fs.readdirSync(base).filter((f) => f.endsWith(".html")).sort();
   return {
-    slug, name, tag: `${files.length} template${files.length > 1 ? "s" : ""}`, desc, color: "#007A4C",
+    slug, name, tag: `${files.length} template${files.length > 1 ? "s" : ""}`, desc, color,
     cards: files.map((file) => {
       const h = fs.readFileSync(path.join(base, file), "utf8");
       const title = (h.match(/● ([^<]+)<\/span>/) || [, file])[1].trim();
       const sub = (h.match(/color:#5E6366;">([^<]+)<\/p>/) || [, ""])[1].trim();
-      return { src: `BIHG/Spectrum-Compact/${urlEncodeDir(dir)}/${file}`, previewSrc: `BIHG/Spectrum-Compact-Preview/${urlEncodeDir(dir)}/${file}`, title, desc: sub };
+      return { src: `${root}/Spectrum-Compact/${urlEncodeDir(dir)}/${file}`, previewSrc: `${root}/Spectrum-Compact-Preview/${urlEncodeDir(dir)}/${file}`, title, desc: sub };
     }),
   };
 };
+
+// The full Spectrum Compact set (10 modules) for one tenant folder.
+const compactModules = (root, color) => [
+  bihgModule("incident", "Incident", "Incident", "incident", 0, "Team assignment, lifecycle statuses, escalations and SLA breaches for incidents.", root, color),
+  bihgModule("service-request", "Service Request", "Service Request", "service-request", 1, "Team assignment, lifecycle statuses, escalations and SLA breaches for service requests.", root, color),
+  bihgFolderModule("Approval", "approval", "Approval", "Approval requests and outcomes for service requests.", root, color),
+  bihgFolderModule("Task Management", "task-management", "Task Management", "Task assignment, completion, overdue and reassignment notices.", root, color),
+  bihgFolderModule("Asset Management", "asset-management", "Asset Management", "Asset assignment, audit, warranty, retirement and return notices.", root, color),
+  bihgFolderModule("Knowledge Management", "knowledge-management", "Knowledge Management", "Knowledge article approval, publication, review and retirement.", root, color),
+  bihgFolderModule("Problem Management", "problem-management", "Problem Management", "Problem records, known errors and resolution.", root, color),
+  bihgFolderModule("Maintenance Operations", "maintenance-operations", "Maintenance Operations", "Scheduled maintenance notices, reminders, progress and completion.", root, color),
+  bihgFolderModule("Feedback", "feedback", "Feedback", "Satisfaction survey reminders, thank-you and low-score alerts.", root, color),
+  bihgFolderModule("Employee", "employee", "Employee", "Welcome email for a newly created user account.", root, color),
+];
+
+// A BIHG subsidiary: same set, rebranded.
+const subsidiary = (slug, name, full, color, look) => ({
+  slug, name, desc: `${full} (BIHG subsidiary) — branded Spectrum Compact notifications across 10 modules.`,
+  templates: [{
+    slug: "spectrum-compact", name: "Spectrum Compact",
+    desc: `The BIHG Spectrum Compact layout in the ${name} brand: ${look}. Uses live Ivanti fields.`,
+    pageDesc: `English on the left, Arabic on the right, one details box and one button, in the ${name} brand (${look}).`,
+    tags: ["63 templates", "10 modules", "EN / AR side by side"],
+    thumb: `${slug.toUpperCase()}/Spectrum-Compact-Preview/Incident/03-incident-active.html`,
+    modules: compactModules(slug.toUpperCase(), color),
+  }],
+});
 
 const tjdeedTemplate = (d) => ({
   slug: d.slug, name: d.name, desc: d.homeDesc, pageDesc: d.pageDesc, tags: ["60 templates", "11 modules", "EN / AR bilingual"],
@@ -111,20 +139,11 @@ const CUSTOMERS = [
       pageDesc: "English on the left, Arabic on the right, one details box and one button. Every value is a live Ivanti field; the greeting uses the customer's name.",
       tags: ["63 templates", "10 modules", "EN / AR side by side"],
       thumb: "BIHG/Spectrum-Compact-Preview/Incident/03-incident-active.html",
-      modules: [
-        bihgModule("incident", "Incident", "Incident", "incident", 0, "Team assignment, lifecycle statuses, escalations and SLA breaches for incidents."),
-        bihgModule("service-request", "Service Request", "Service Request", "service-request", 1, "Team assignment, lifecycle statuses, escalations and SLA breaches for service requests."),
-        bihgFolderModule("Approval", "approval", "Approval", "Approval requests and outcomes for service requests."),
-        bihgFolderModule("Task Management", "task-management", "Task Management", "Task assignment, completion, overdue and reassignment notices."),
-        bihgFolderModule("Asset Management", "asset-management", "Asset Management", "Asset assignment, audit, warranty, retirement and return notices."),
-        bihgFolderModule("Knowledge Management", "knowledge-management", "Knowledge Management", "Knowledge article approval, publication, review and retirement."),
-        bihgFolderModule("Problem Management", "problem-management", "Problem Management", "Problem records, known errors and resolution."),
-        bihgFolderModule("Maintenance Operations", "maintenance-operations", "Maintenance Operations", "Scheduled maintenance notices, reminders, progress and completion."),
-        bihgFolderModule("Feedback", "feedback", "Feedback", "Satisfaction survey reminders, thank-you and low-score alerts."),
-        bihgFolderModule("Employee", "employee", "Employee", "Welcome email for a newly created user account."),
-      ],
+      modules: compactModules("BIHG", "#007A4C"),
     }],
   },
+  subsidiary("sscl", "SSCL", "Saudi Services Company Limited", "#071D49", "navy, green and light-blue accents, Readex Pro, S-curve pattern bar"),
+  subsidiary("cpc", "CPC", "Construction Products Holding Company", "#231F20", "monochrome black and greys, gold warnings, Roboto, layered-C pattern bar"),
   {
     slug: "ksia", name: "KSIA", desc: "King Salman International Airport — branded demo notifications in five designs.",
     templates: KSIA_DESIGNS.map(ksiaTemplate),
