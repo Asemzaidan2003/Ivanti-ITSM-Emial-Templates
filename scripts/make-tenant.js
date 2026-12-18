@@ -5,6 +5,7 @@
 // "BIHG support team" (Active - With BIHG) is kept on purpose: subsidiaries escalate to BIHG.
 //
 // Usage: node scripts/make-tenant.js SSCL|CPC   (re-running overwrites <TENANT>/Spectrum-Compact*)
+//        then python -I scripts/outlook-dark.py SSCL|CPC to rebuild the tenant's dark-mode-safe images
 
 const fs = require("fs");
 const path = require("path");
@@ -46,6 +47,7 @@ function rebrand(h, t, slug) {
       `${slug}-pattern.png); background-repeat:no-repeat; background-size:600px 30px`)
     .replace(/'IBM Plex Sans','Huwiya','Segoe UI',Tahoma,Arial,sans-serif/g, t.font)
     .replace(/rgba\(23,43,77,0\.08\)/g, t.shadow)
+    .replace(/\/assets\/email\/bihg\//g, `/assets/email/${slug}/`)  // dark-mode images: rerun scripts/outlook-dark.py <TENANT> after this
     .replace(/https:\/\/www\.bihg\.sa\//g, t.url)
     .replace(/@bihg\.sa/g, "@" + new URL(t.url).hostname.replace(/^www\./, ""))  // preview sample addresses
     .replace(/Binladin International Holding Group/g, t.en)
